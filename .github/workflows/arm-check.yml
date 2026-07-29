@@ -1,0 +1,33 @@
+name: arm runner check
+
+# EC-CUBE #6137 / #6138 の multi-arch Docker ビルド検討用の使い捨てワークフロー。
+# GitHub ホストの arm64 ランナーがこのアカウントで使えるかだけを確認する。
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    # ラベルが使えない場合ジョブは「Waiting for a runner」で滞留するため、
+    # 明示的に打ち切って「使えない」と判定できるようにする。
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ ubuntu-24.04, ubuntu-24.04-arm, ubuntu-22.04-arm ]
+    steps:
+      - name: Show runner info
+        run: |
+          echo "runner label : ${{ matrix.runner }}"
+          echo "arch         : $(uname -m)"
+          echo "kernel       : $(uname -r)"
+          echo "nproc        : $(nproc)"
+          echo "memory       : $(free -h | awk '/^Mem:/{print $2}')"
+          echo "disk (/)     : $(df -h / | awk 'NR==2{print $4" free"}')"
+      - name: Show docker / buildx
+        run: |
+          docker version --format '{{.Server.Version}}' || echo 'docker: N/A'
+          docker buildx version || echo 'buildx: N/A'
+          docker buildx ls
